@@ -109,6 +109,9 @@ AC_TRY_COMPILE([static __thread int a;],[int b = a;],
  AC_MSG_RESULT([yup, using native TLS])],
 [AC_MSG_RESULT([nope, using pthread TLS])])
 
+# libedit installs its readline.h as editline/readline.h
+AC_CHECK_HEADERS([readline/readline.h editline/readline.h])
+
 AC_ARG_WITH(readline,
 [  --with-readline    link rclua against libreadline
                       otherwise, use libedit if found],

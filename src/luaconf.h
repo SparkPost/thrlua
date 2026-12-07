@@ -374,8 +374,13 @@
 */
 #if defined(LUA_USE_READLINE)
 #include <stdio.h>
+#if defined(HAVE_EDITLINE_READLINE_H) && !defined(HAVE_READLINE_READLINE_H)
+/* libedit only: its readline.h also declares the history functions */
+#include <editline/readline.h>
+#else
 #include <readline/readline.h>
 #include <readline/history.h>
+#endif
 #define lua_readline(L,b,p)	((void)L, ((b)=readline(p)) != NULL)
 #define lua_saveline(L,idx) \
 	if (lua_strlen(L,idx) > 0)  /* non-empty line? */ \
