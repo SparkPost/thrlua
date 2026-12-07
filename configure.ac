@@ -109,9 +109,6 @@ AC_TRY_COMPILE([static __thread int a;],[int b = a;],
  AC_MSG_RESULT([yup, using native TLS])],
 [AC_MSG_RESULT([nope, using pthread TLS])])
 
-# libedit installs its readline.h as editline/readline.h
-AC_CHECK_HEADERS([readline/readline.h editline/readline.h])
-
 AC_ARG_WITH(readline,
 [  --with-readline    link rclua against libreadline
                       otherwise, use libedit if found],
@@ -150,6 +147,14 @@ if test "$use_readline" != "1" ; then
 		fi
 	done
 fi
+
+# Which readline.h luaconf.h includes: libedit installs it as
+# editline/readline.h.  Look where rclua is compiled, with RL_CFLAGS, since
+# libedit may be under a prefix that isn't on the default include path.
+CPPFLAGS_SAVE="$CPPFLAGS"
+CPPFLAGS="$CPPFLAGS $RL_CFLAGS"
+AC_CHECK_HEADERS([readline/readline.h editline/readline.h])
+CPPFLAGS="$CPPFLAGS_SAVE"
 
 case $host in
 	*-*-linux*)
