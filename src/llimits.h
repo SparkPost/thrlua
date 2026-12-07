@@ -102,7 +102,7 @@ typedef uint32_t Instruction;
    * expensive operation.
    * Our implementation of luai_threadyield can be found in lstate.c
    * */
-#define luai_threadyield(L)     0
+#define luai_threadyield(L)     ((void)(L))
 #endif
 
 

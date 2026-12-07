@@ -49,8 +49,8 @@ LUAI_FUNC void lua_assert_fail(const char *expr, struct GCheader *obj, const cha
 # define lua_assert assert
 # define lua_assert_obj(expr, __obj) assert(expr)
 #else
-# define lua_assert(expr) 0
-# define lua_assert_obj(expr, __obj) 0
+# define lua_assert(expr) ((void)0)
+# define lua_assert_obj(expr, __obj) ((void)0)
 #endif
 
 

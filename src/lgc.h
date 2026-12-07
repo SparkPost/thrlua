@@ -31,6 +31,7 @@ LUAI_FUNC void luaC_writebarrierstr(lua_State *L,
                                     struct stringtable_node *n);
 LUAI_FUNC void luaC_writebarrierxmove(lua_State *L, TValue **lhs,
                                       const TValue *rhs, int num);
+LUAI_FUNC void luaC_inherit_thread(lua_State *L, lua_State *th);
 LUAI_FUNC void luaC_blockcollector(lua_State *L);
 LUAI_FUNC void luaC_unblockcollector(lua_State *L);
 LUAI_FUNC void *luaC_newobj(lua_State *L, enum lua_obj_type tt);
