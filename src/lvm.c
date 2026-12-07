@@ -895,11 +895,11 @@ void luaV_execute (lua_State *L, int nexeccalls) {
         int j;
         CallInfo *ci = L->ci;
         int n = cast_int(ci->base - ci->func) - cl->p->numparams - 1;
-        if (b == LUA_MULTRET) {
+        int multret = (b == LUA_MULTRET);
+        if (multret) {
           Protect(luaD_checkstack(L, n));
           ra = RA(i);  /* previous call may change the stack */
           b = n;
-          L->top = ra + n;
         }
         for (j = 0; j < b; j++) {
           if (j < n) {
@@ -908,6 +908,14 @@ void luaV_execute (lua_State *L, int nexeccalls) {
           else {
             setnilvalue(ra + j);
           }
+        }
+        if (multret) {
+          /* Move the top only once the slots below it are written.  Each
+           * copy above may wait in a write barrier while a global trace
+           * walks this stack up to the top; slots above the frame were not
+           * cleared on entry and can hold anything. */
+          ck_pr_fence_memory();
+          L->top = ra + n;
         }
         continue;
       }
