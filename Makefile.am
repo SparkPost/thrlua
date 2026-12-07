@@ -71,6 +71,7 @@ rcluac_LDADD = -lthrlua
 
 # force build order
 rclua_DEPENDENCIES = libthrlua.la
+rcluac_DEPENDENCIES = libthrlua.la
 
 # pcre
 pcre_la_SOURCES = modules/pcre.c
