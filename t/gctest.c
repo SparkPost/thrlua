@@ -6,12 +6,44 @@
  * (anything not sent with tgkill) restores the previous handler and returns,
  * so that it faults again and is handled as usual.
  * Not installed.  Linux only; elsewhere the probes return nil.
+ *
+ * It also has poison_stack(), for t/thread/vararg_global_trace.lua.
  */
 #ifndef _GNU_SOURCE
 # define _GNU_SOURCE
 #endif
-#include "lua.h"
-#include "lauxlib.h"
+#include <stdint.h>
+#include "thrlua.h"   /* lua.h, lauxlib.h and the internals poison_stack uses */
+
+/* An address that is never mapped, so that following it faults. */
+#define POISON_ADDR ((uintptr_t)0x10)
+
+/* poison_stack(n): fills n stack slots above the calling Lua function's frame
+ * with references to an unmapped address, without moving the top.  This
+ * stands in for stack memory that was never written: function entry clears
+ * a frame, but nothing clears the slots above it.  The interpreter must
+ * write such a slot before the slot is below the top, so these are never
+ * read; anything that reads one faults.  The caller's own registers above
+ * this call are left alone: they are part of its frame and stay valid. */
+static int gctest_poison_stack(lua_State *L)
+{
+  int n = luaL_checkint(L, 1);
+  StkId from = L->top, p, lim;
+  int skip;
+
+  if (L->ci > L->base_ci && (L->ci - 1)->top > from) {
+    from = (L->ci - 1)->top;
+  }
+  skip = (int)(from - L->top);
+  luaL_checkstack(L, skip + n + 1, "poison_stack");
+  from = L->top + skip;  /* the stack may have moved */
+  lim = from + n;
+  for (p = from; p < lim && p < L->stack_last; p++) {
+    p->value.gc = (GCheader *)POISON_ADDR;
+    p->tt = LUA_TTABLE;
+  }
+  return 0;
+}
 
 #ifdef __linux__
 #include <dirent.h>
@@ -208,10 +240,12 @@ static const luaL_Reg funcs[] = {
   { "blocks_others", gctest_blocks_others },
   { "probe_trace_threads", gctest_probe_trace_threads },
   { "probe_during", gctest_probe_during },
+  { "poison_stack", gctest_poison_stack },
   { NULL, NULL }
 };
 #else
 static const luaL_Reg funcs[] = {
+  { "poison_stack", gctest_poison_stack },
   { NULL, NULL }
 };
 #endif
