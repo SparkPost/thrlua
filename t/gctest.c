@@ -45,6 +45,30 @@ static int gctest_poison_stack(lua_State *L)
   return 0;
 }
 
+static int xref_is_unknown(lua_State *L, uint32_t val)
+{
+  if ((ck_pr_load_32(&G(L)->isxref) & 3) == 1) {
+    return (val & 2) == 2;
+  }
+  return (val & 2) == 0;
+}
+
+static int gctest_unknown_xrefs(lua_State *L)
+{
+  GCheader *o;
+  int n = 0;
+
+  luaC_blockcollector(L);
+  TAILQ_FOREACH(o, &L->heap->objects, allocd) {
+    if (xref_is_unknown(L, ck_pr_load_32(&o->xref))) {
+      n++;
+    }
+  }
+  luaC_unblockcollector(L);
+  lua_pushinteger(L, n);
+  return 1;
+}
+
 #ifdef __linux__
 #include <dirent.h>
 #include <errno.h>
@@ -241,11 +265,13 @@ static const luaL_Reg funcs[] = {
   { "probe_trace_threads", gctest_probe_trace_threads },
   { "probe_during", gctest_probe_during },
   { "poison_stack", gctest_poison_stack },
+  { "unknown_xrefs", gctest_unknown_xrefs },
   { NULL, NULL }
 };
 #else
 static const luaL_Reg funcs[] = {
   { "poison_stack", gctest_poison_stack },
+  { "unknown_xrefs", gctest_unknown_xrefs },
   { NULL, NULL }
 };
 #endif
