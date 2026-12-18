@@ -1509,11 +1509,11 @@ static GCheader *new_obj(lua_State *L, enum lua_obj_type tt,
   o->owner = L->heap;
   o->tt = tt;
   o->marked = !L->black;
-  o->xref = ck_pr_load_32(&G(L)->notxref);
   /* Block the collector while modifying the heap.
    * Insert into heap BEFORE make_grey to ensure the object is fully linked
    * before it becomes visible to the GC via the grey stack. */
   block_collector(L, pt);
+  o->xref = ck_pr_load_32(&G(L)->notxref);
   TAILQ_INSERT_HEAD(&L->heap->objects, o, allocd);
   make_grey(L, o);
   unblock_collector(L, pt);
@@ -1558,13 +1558,12 @@ void *luaC_newobj(lua_State *L, enum lua_obj_type tt)
       n->gch.owner = n->heap;
       ck_sequence_init(&n->memlock);
       block_collector(L, pt);
+      n->gch.xref = ck_pr_load_32(&G(L)->notxref);
       TAILQ_INSERT_HEAD(&n->heap->objects, &n->gch, allocd);
       unblock_collector(L, pt);
       make_grey(n, &n->gch);
       o = &n->gch;
       o->marked = !n->black;
-
-      n->gch.xref = ck_pr_load_32(&G(L)->notxref);
 
       lua_unlock(L);
       break;
