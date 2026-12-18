@@ -63,12 +63,14 @@ __thread struct lua_longjmp *luaD_threadErrorJmp
   __attribute__((tls_model("initial-exec")));
 
 void luaD_throw (lua_State *L, int errcode) {
-  if (luaD_threadErrorJmp) {
-    luaD_threadErrorJmp->status = errcode;
+  struct lua_longjmp *lj = luaD_threadErrorJmp;
+
+  if (lj && lj->state == L) {
+    lj->status = errcode;
 #if HAVE_VALGRIND && 0
     VALGRIND_PRINTF_BACKTRACE("throwing errcode=%d\n", errcode);
 #endif
-    LUAI_THROW(L, luaD_threadErrorJmp);
+    LUAI_THROW(L, lj);
   }
   else {
     L->status = cast_byte(errcode);
@@ -86,6 +88,7 @@ int luaD_rawrunprotected (lua_State *L, Pfunc f, void *ud) {
   struct lua_longjmp lj;
   lj.status = 0;
   lj.previous = luaD_threadErrorJmp;  /* chain new error handler */
+  lj.state = L;
   lj.file = __FILE__;
   lj.line = __LINE__;
   luaD_threadErrorJmp = &lj;
@@ -502,6 +505,7 @@ static void lua_run_on_resume(lua_State *L, int *nargs, int *status) {
   struct lua_longjmp lj;
   lj.status = 0;
   lj.previous = luaD_threadErrorJmp;  /* chain new error handler */
+  lj.state = L;
   lj.file = __FILE__;
   lj.line = __LINE__;
   luaD_threadErrorJmp = &lj;

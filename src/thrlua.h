@@ -206,6 +206,7 @@ static inline void setttype(TValue *obj, lu_byte tt)
 /* chain list of long jump buffers */
 struct lua_longjmp {
   struct lua_longjmp *previous;
+  lua_State *state;
   luai_jmpbuf b;
   volatile int status;  /* error code */
   const char *file;
@@ -246,6 +247,7 @@ extern void lua_do_longjmp(luai_jmpbuf env, int val)
   struct lua_longjmp lj; \
   lj.status = 0; \
   lj.previous = luaD_threadErrorJmp; \
+  lj.state = (L); \
   luaD_threadErrorJmp = &lj; \
   lj.file = __FILE__; \
   lj.line = __LINE__; \
