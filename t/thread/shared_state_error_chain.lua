@@ -12,8 +12,6 @@ plan(2);
 local DURATION = 3;
 local WORKERS = 4;
 
-gctest.share_state();
-
 local stop = false;
 local workers = {};
 for w = 1, WORKERS do

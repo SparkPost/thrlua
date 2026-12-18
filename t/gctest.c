@@ -69,31 +69,19 @@ static int gctest_unknown_xrefs(lua_State *L)
   return 1;
 }
 
-static lua_State *shared_state;
-
-/* share_state(): records the calling state, so that other threads can make
- * threads of it with newthreadrefs(), as an embedding application does with
- * its main state. */
-static int gctest_share_state(lua_State *L)
-{
-  shared_state = L;
-  return 0;
-}
-
-/* newthreadrefs(n): makes n threads of the shared state with
- * lua_newthreadref() and releases each with lua_delrefthread(). */
+/* newthreadrefs(n): makes n threads of the main state with
+ * lua_newthreadref() and releases each with lua_delrefthread(), as an
+ * embedding application does from its own threads. */
 static int gctest_newthreadrefs(lua_State *L)
 {
+  lua_State *main_state = G(L)->mainthread;
   int n = luaL_checkint(L, 1);
   int i;
 
-  if (!shared_state) {
-    return luaL_error(L, "call share_state() first");
-  }
   for (i = 0; i < n; i++) {
-    lua_State *thr = lua_newthreadref(shared_state);
+    lua_State *thr = lua_newthreadref(main_state);
 
-    lua_delrefthread(thr, shared_state);
+    lua_delrefthread(thr, main_state);
   }
   return 0;
 }
@@ -295,7 +283,6 @@ static const luaL_Reg funcs[] = {
   { "probe_during", gctest_probe_during },
   { "poison_stack", gctest_poison_stack },
   { "unknown_xrefs", gctest_unknown_xrefs },
-  { "share_state", gctest_share_state },
   { "newthreadrefs", gctest_newthreadrefs },
   { NULL, NULL }
 };
@@ -303,7 +290,6 @@ static const luaL_Reg funcs[] = {
 static const luaL_Reg funcs[] = {
   { "poison_stack", gctest_poison_stack },
   { "unknown_xrefs", gctest_unknown_xrefs },
-  { "share_state", gctest_share_state },
   { "newthreadrefs", gctest_newthreadrefs },
   { NULL, NULL }
 };
