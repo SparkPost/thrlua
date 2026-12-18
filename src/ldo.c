@@ -56,17 +56,19 @@ static void resetstack (lua_State *L, int status) {
   L->allowhook = 1;
   restore_stack_limit(L);
   L->errfunc = 0;
-  L->errorJmp = NULL;
 }
 
 
+__thread struct lua_longjmp *luaD_threadErrorJmp
+  __attribute__((tls_model("initial-exec")));
+
 void luaD_throw (lua_State *L, int errcode) {
-  if (L->errorJmp) {
-    L->errorJmp->status = errcode;
+  if (luaD_threadErrorJmp) {
+    luaD_threadErrorJmp->status = errcode;
 #if HAVE_VALGRIND && 0
     VALGRIND_PRINTF_BACKTRACE("throwing errcode=%d\n", errcode);
 #endif
-    LUAI_THROW(L, L->errorJmp);
+    LUAI_THROW(L, luaD_threadErrorJmp);
   }
   else {
     L->status = cast_byte(errcode);
@@ -83,14 +85,14 @@ void luaD_throw (lua_State *L, int errcode) {
 int luaD_rawrunprotected (lua_State *L, Pfunc f, void *ud) {
   struct lua_longjmp lj;
   lj.status = 0;
-  lj.previous = L->errorJmp;  /* chain new error handler */
+  lj.previous = luaD_threadErrorJmp;  /* chain new error handler */
   lj.file = __FILE__;
   lj.line = __LINE__;
-  L->errorJmp = &lj;
+  luaD_threadErrorJmp = &lj;
   LUAI_TRY(L, &lj,
     (*f)(L, ud);
   );
-  L->errorJmp = lj.previous;  /* restore old error handler */
+  luaD_threadErrorJmp = lj.previous;  /* restore old error handler */
   return lj.status;
 }
 
@@ -499,10 +501,10 @@ static void lua_run_on_resume(lua_State *L, int *nargs, int *status) {
 
   struct lua_longjmp lj;
   lj.status = 0;
-  lj.previous = L->errorJmp;  /* chain new error handler */
+  lj.previous = luaD_threadErrorJmp;  /* chain new error handler */
   lj.file = __FILE__;
   lj.line = __LINE__;
-  L->errorJmp = &lj;
+  luaD_threadErrorJmp = &lj;
 
   /* The lua_ResumeFunc may raise a lua_error().  Make sure it
      is caught here and the status code updated appropriately */
@@ -512,7 +514,7 @@ static void lua_run_on_resume(lua_State *L, int *nargs, int *status) {
   );
   lua_lock(L);
 
-  L->errorJmp = lj.previous;  /* restore old error handler */
+  luaD_threadErrorJmp = lj.previous;  /* restore old error handler */
 
   if (on_resume_nargs < 0) {
     resume_error(L, "cannot suspend or yield from a resume handler");
