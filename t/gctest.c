@@ -69,6 +69,37 @@ static int gctest_unknown_xrefs(lua_State *L)
   return 1;
 }
 
+/* newthreadrefs(n): makes n threads of the main state with
+ * lua_newthreadref() and releases each with lua_delrefthread(), as an
+ * embedding application does from its own threads. */
+static int gctest_newthreadrefs(lua_State *L)
+{
+  lua_State *main_state = G(L)->mainthread;
+  int n = luaL_checkint(L, 1);
+  int i;
+
+  for (i = 0; i < n; i++) {
+    lua_State *thr = lua_newthreadref(main_state);
+
+    lua_delrefthread(thr, main_state);
+  }
+  return 0;
+}
+
+/* call_on_main(f): moves f to the main state and calls it there with
+ * lua_call(), from whatever state the caller runs on, such as a coroutine
+ * that the main state resumed. */
+static int gctest_call_on_main(lua_State *L)
+{
+  lua_State *main_state = G(L)->mainthread;
+
+  luaL_checktype(L, 1, LUA_TFUNCTION);
+  lua_settop(L, 1);
+  lua_xmove(L, main_state, 1);
+  lua_call(main_state, 0, 0);
+  return 0;
+}
+
 #ifdef __linux__
 #include <dirent.h>
 #include <errno.h>
@@ -266,12 +297,16 @@ static const luaL_Reg funcs[] = {
   { "probe_during", gctest_probe_during },
   { "poison_stack", gctest_poison_stack },
   { "unknown_xrefs", gctest_unknown_xrefs },
+  { "newthreadrefs", gctest_newthreadrefs },
+  { "call_on_main", gctest_call_on_main },
   { NULL, NULL }
 };
 #else
 static const luaL_Reg funcs[] = {
   { "poison_stack", gctest_poison_stack },
   { "unknown_xrefs", gctest_unknown_xrefs },
+  { "newthreadrefs", gctest_newthreadrefs },
+  { "call_on_main", gctest_call_on_main },
   { NULL, NULL }
 };
 #endif
