@@ -65,7 +65,10 @@ __thread struct lua_longjmp *luaD_threadErrorJmp
 void luaD_throw (lua_State *L, int errcode) {
   struct lua_longjmp *lj = luaD_threadErrorJmp;
 
-  if (lj && lj->state == L) {
+  while (lj && lj->state != L) {
+    lj = lj->previous;
+  }
+  if (lj) {
     lj->status = errcode;
 #if HAVE_VALGRIND && 0
     VALGRIND_PRINTF_BACKTRACE("throwing errcode=%d\n", errcode);
