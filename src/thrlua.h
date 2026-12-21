@@ -206,11 +206,15 @@ static inline void setttype(TValue *obj, lu_byte tt)
 /* chain list of long jump buffers */
 struct lua_longjmp {
   struct lua_longjmp *previous;
+  lua_State *state;
   luai_jmpbuf b;
   volatile int status;  /* error code */
   const char *file;
   unsigned int line;
 };
+
+LUAI_DATA __thread struct lua_longjmp *luaD_threadErrorJmp
+  __attribute__((tls_model("initial-exec")));
 
 #if LUA_OS_DARWIN
 # define LUA_ASMNAME(x) x
@@ -242,8 +246,9 @@ extern void lua_do_longjmp(luai_jmpbuf env, int val)
 #define LUAI_TRY_BLOCK(L) do { \
   struct lua_longjmp lj; \
   lj.status = 0; \
-  lj.previous = (L)->errorJmp; \
-  (L)->errorJmp = &lj; \
+  lj.previous = luaD_threadErrorJmp; \
+  lj.state = (L); \
+  luaD_threadErrorJmp = &lj; \
   lj.file = __FILE__; \
   lj.line = __LINE__; \
   if (lua_do_setjmp(lj.b) == 0) {
@@ -252,7 +257,7 @@ extern void lua_do_longjmp(luai_jmpbuf env, int val)
   }
 
 #define LUAI_TRY_END(L) \
-  (L)->errorJmp = lj.previous; \
+  luaD_threadErrorJmp = lj.previous; \
   if (lj.status) { \
     luaD_throw((L), lj.status); \
   } \

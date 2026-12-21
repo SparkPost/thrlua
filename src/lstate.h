@@ -198,7 +198,6 @@ struct lua_State {
   TValue l_gt;  /* table of globals */
   TValue env;  /* temporary place for environments */
   UpVal openupval;  /* list of open upvalues in this stack */
-  struct lua_longjmp *errorJmp;  /* current error recover point */
   ptrdiff_t errfunc;  /* current error handling function (stack index) */
 
   /** string table for thread-local string interning */
