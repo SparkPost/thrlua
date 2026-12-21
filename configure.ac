@@ -148,6 +148,14 @@ if test "$use_readline" != "1" ; then
 	done
 fi
 
+# Which readline.h luaconf.h includes: libedit installs it as
+# editline/readline.h.  Look where rclua is compiled, with RL_CFLAGS, since
+# libedit may be under a prefix that isn't on the default include path.
+CPPFLAGS_SAVE="$CPPFLAGS"
+CPPFLAGS="$CPPFLAGS $RL_CFLAGS"
+AC_CHECK_HEADERS([readline/readline.h editline/readline.h])
+CPPFLAGS="$CPPFLAGS_SAVE"
+
 case $host in
 	*-*-linux*)
 		AC_DEFINE(LUA_OS_LINUX, 1, [Running on Linux])

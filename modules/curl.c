@@ -53,6 +53,20 @@
 /* wrap the other curl options not included above */
 #define C_OPT_SPECIAL(n)
 
+/* libcurl 8 defines these two obsolete options as macros for one placeholder
+ * value, so both can't be cases of the same switch.  They have no effect
+ * there, so leave them out. */
+#ifdef CURLOPT_OBSOLETE40
+# define C_OPT_WRITEINFO
+#else
+# define C_OPT_WRITEINFO C_OPT(WRITEINFO, string)
+#endif
+#ifdef CURLOPT_OBSOLETE72
+# define C_OPT_CLOSEPOLICY
+#else
+# define C_OPT_CLOSEPOLICY C_OPT(CLOSEPOLICY, number)
+#endif
+
 /* describes all currently supported curl options available to curl 7.15.2 */
 #define ALL_CURL_OPT \
 	C_OPT_SPECIAL(WRITEDATA) \
@@ -90,7 +104,7 @@
 	C_OPT(TIMEVALUE, number) \
 	C_OPT(CUSTOMREQUEST, string) \
 	C_OPT_SL(POSTQUOTE) \
-	C_OPT(WRITEINFO, string) \
+	C_OPT_WRITEINFO \
 	C_OPT(VERBOSE, boolean) \
 	C_OPT(HEADER, boolean) \
 	C_OPT(NOPROGRESS, boolean) \
@@ -118,7 +132,7 @@
 	C_OPT(FILETIME, boolean) \
 	C_OPT_SL(TELNETOPTIONS) \
 	C_OPT(MAXCONNECTS, number) \
-	C_OPT(CLOSEPOLICY, number) \
+	C_OPT_CLOSEPOLICY \
 	C_OPT(FRESH_CONNECT, boolean) \
 	C_OPT(FORBID_REUSE, boolean) \
 	C_OPT(RANDOM_FILE, string) \
@@ -261,7 +275,7 @@ typedef struct
 	char tmp_file_path[MAXPATHLEN];
 } curlT;
 
-static inline is_ref_type(int t)
+static inline int is_ref_type(int t)
 {
 	switch (t) {
 		case LUA_TFUNCTION:

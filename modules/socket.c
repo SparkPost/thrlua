@@ -17,6 +17,7 @@
 #include "lauxlib.h"
 
 #include <sys/socket.h>
+#include <unistd.h>
 #include <arpa/inet.h>
 
 #define SOCKET_MT_TCP "socket.tcp"
