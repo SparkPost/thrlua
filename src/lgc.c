@@ -32,6 +32,7 @@ static int NUM_TRACE_THREADS = 8;
 
 /* Non-signal collector logic. Set to 0 to disable.*/
 static int NON_SIGNAL_COLLECTOR = 1;
+static int CHECK_HEAP_LISTS = 0;
 
 /* TR-1945: Maximum amount of time (in milliseconds) that global trace should
  * should wait for the "all threads" lock before giving up.
@@ -1230,6 +1231,8 @@ static void make_tls_key(void)
   const char *use_trace_threads = getenv("LUA_USE_TRACE_THREADS");
   const char *non_signal_collector = getenv("LUA_NON_SIGNAL_COLLECTOR");
 
+  CHECK_HEAP_LISTS = is_bool_env_true(getenv("LUA_GC_CHECK_HEAP_LISTS"));
+
   if (use_trace_threads && is_bool_env_true(use_trace_threads)) {
     USE_TRACE_THREADS = 1;
   }
@@ -1781,6 +1784,47 @@ static void free_deferred_white(lua_State *L)
   }
 }
 
+static void report_damaged_heap_list(GCheap *h, GCheader *o,
+  GCheader **expected_prev, unsigned long pos, const char *phase)
+{
+  char msg[512];
+  int len;
+
+  len = snprintf(msg, sizeof(msg),
+    "damaged heap list before %s: heap=%p main=%d pos=%lu obj=%p tt=%d "
+    "marked=%x xref=%x ref=%u owner=%p next=%p prev=%p expected_prev=%p\n",
+    phase, (void*)h, h->owner == G(h->owner)->mainthread, pos, (void*)o,
+    (int)o->tt, (unsigned int)o->marked, (unsigned int)o->xref,
+    (unsigned int)o->ref, (void*)o->owner, (void*)o->allocd.tqe_next,
+    (void*)o->allocd.tqe_prev, (void*)expected_prev);
+  if (len >= (int)sizeof(msg)) {
+    len = sizeof(msg) - 1;
+  }
+  if (len > 0) {
+    ssize_t written = write(STDERR_FILENO, msg, len);
+    (void)written;
+  }
+  abort();
+}
+
+static void check_heap_list(GCheap *h, const char *phase)
+{
+  GCheader *o;
+  GCheader **expected_prev = &h->objects.tqh_first;
+  unsigned long pos = 0;
+
+  if (!CHECK_HEAP_LISTS) return;
+
+  TAILQ_FOREACH(o, &h->objects, allocd) {
+    if (o->allocd.tqe_prev != expected_prev || o->owner != h ||
+        o->tt == LUA_TNIL) {
+      report_damaged_heap_list(h, o, expected_prev, pos, phase);
+    }
+    expected_prev = &o->allocd.tqe_next;
+    pos++;
+  }
+}
+
 static int reclaim_white(lua_State *L, int final_close)
 {
   GCheader *o, *tmp;
@@ -2043,6 +2087,8 @@ static int local_collection(lua_State *L, int type)
     }
   }
 
+  check_heap_list(L->heap, "local collection");
+
   /* mark roots */
   make_grey(L, &L->gch);
 
@@ -2153,6 +2199,8 @@ static void global_trace_obj(lua_State *L, GCheader *lval, GCheader *rval)
 static void trace_heap(GCheap *h)
 {
   GCheader *o;
+
+  check_heap_list(h, "global trace");
 
   ck_pr_store_32(&h->owner->xref_count, 0);
   TAILQ_FOREACH(o, &h->objects, allocd) {
