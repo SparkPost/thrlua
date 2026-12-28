@@ -69,6 +69,17 @@ static int gctest_unknown_xrefs(lua_State *L)
   return 1;
 }
 
+static int gctest_damage_heap_list(lua_State *L)
+{
+  GCheader *first;
+
+  luaC_blockcollector(L);
+  first = TAILQ_FIRST(&L->heap->objects);
+  TAILQ_NEXT(first, allocd)->allocd.tqe_prev = NULL;
+  luaC_unblockcollector(L);
+  return 0;
+}
+
 /* newthreadrefs(n): makes n threads of the main state with
  * lua_newthreadref() and releases each with lua_delrefthread(), as an
  * embedding application does from its own threads. */
@@ -299,6 +310,7 @@ static const luaL_Reg funcs[] = {
   { "unknown_xrefs", gctest_unknown_xrefs },
   { "newthreadrefs", gctest_newthreadrefs },
   { "call_on_main", gctest_call_on_main },
+  { "damage_heap_list", gctest_damage_heap_list },
   { NULL, NULL }
 };
 #else
@@ -307,6 +319,7 @@ static const luaL_Reg funcs[] = {
   { "unknown_xrefs", gctest_unknown_xrefs },
   { "newthreadrefs", gctest_newthreadrefs },
   { "call_on_main", gctest_call_on_main },
+  { "damage_heap_list", gctest_damage_heap_list },
   { NULL, NULL }
 };
 #endif

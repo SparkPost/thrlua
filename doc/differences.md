@@ -170,6 +170,18 @@ The following code sketch provides some tips on using scoping correctly:
 A "threads" module is provided; it enables thread creation and the use
 of mutexes.  Consult its documentation for more details.
 
+### Checking heap lists
+
+Set the environment variable `LUA_GC_CHECK_HEAP_LISTS=1` to check the
+object list of a heap before each local collection and global trace of
+that heap.  If an object has a wrong back link, owner or type, the
+process writes the object's header to stderr and aborts.  This finds
+memory corruption close to when it happens, instead of when the object
+is freed.
+
+The check is off by default.  It reads every object in the heap while
+the global collector is blocked, so it makes collections slower.
+
 
 
 
