@@ -752,7 +752,14 @@ static void traverse_object(lua_State *L, GCheader *o, objfunc_t objfunc)
           lua_assert(ttype(gkey(n)) != LUA_TDEADKEY || ttisnil(gval(n)));
 
           if (ttisnil(gval(n))) {
-            if (!is_world_stopped(L)) removeentry(n);
+            if (!is_world_stopped(L)) {
+              removeentry(n);
+            } else if (!weakkey && ttype(gkey(n)) != LUA_TDEADKEY) {
+              /* The node keeps its key until the owner collects.  A thread
+               * may be about to set the value: it waits in the write barrier
+               * for this trace, and won't mark the key again. */
+              traverse_value(L, o, key2tval(n), objfunc);
+            }
           } else {
             lua_assert(!ttisnil(gkey(n)));
 
