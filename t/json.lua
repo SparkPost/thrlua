@@ -2,7 +2,7 @@
 require("Test.More")
 require("json")
 
-plan(113);
+plan(131);
 
 local json_string = [[{"foo": "bar"}]]
 
@@ -99,6 +99,20 @@ for smaller_than_int = int_min - 10, int_min + 10 do
   o.smallint = smaller_than_int
   is(o.smallint, smaller_than_int,
     "didn't break small number value " .. smaller_than_int)
+end
+
+-- integers that come from parsed text, rather than from lua, are held as
+-- json_type_int; every integer up to 2^53 must come back exactly
+for _, text in ipairs({
+  "2147483646", "2147483647", "2147483648", "3000000000",
+  "-2147483648", "-2147483649", "-3000000000",
+  "9007199254740992", "-9007199254740992"
+}) do
+  local parsed = json.decode('{"n":' .. text .. '}')
+  is(string.format("%.0f", parsed.n), text, "parsed integer " .. text)
+  for k, v in parsed do
+    is(string.format("%.0f", v), text, "iterated integer " .. text)
+  end
 end
 
 ok(json.ERROR_DEPTH, "constants are registered")
