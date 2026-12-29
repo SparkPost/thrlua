@@ -81,6 +81,12 @@ pairs for arrays using the following idiom:
       print(k, v)
     end
 
+### Integers
+
+Lua numbers are doubles, so a JSON integer is exact up to 2^53
+(9007199254740992) either side of zero; larger ones are rounded to the
+nearest double.
+
 ## jsonobj = json.new()
 
 Creates a new, empty json object (of type object).
