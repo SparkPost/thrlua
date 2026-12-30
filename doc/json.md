@@ -85,7 +85,8 @@ pairs for arrays using the following idiom:
 
 Lua numbers are doubles, so a JSON integer is exact up to 2^53
 (9007199254740992) either side of zero; larger ones are rounded to the
-nearest double.
+nearest double.  An integer outside the signed 64-bit range is first cut to
+the nearest end of that range.
 
 ## jsonobj = json.new()
 
