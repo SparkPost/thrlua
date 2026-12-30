@@ -60,7 +60,7 @@ static int push_json_value(lua_State *L, struct json_object *json, int root)
       lua_pushnumber(L, json_object_get_double(json));
       return 1;
     case json_type_int:
-      lua_pushinteger(L, json_object_get_int(json));
+      lua_pushinteger(L, json_object_get_int64(json));
       return 1;
     case json_type_string:
       lua_pushlstring(L, json_object_get_string(json),
